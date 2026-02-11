@@ -14,6 +14,9 @@ from Adoption_App.models import AdoptionRequest
 def owner_register(request):
     if request.method == 'POST':
         email = request.POST.get('email')
+        if User.objects.filter(email=email).exists():
+            messages.error(request, "Email already registered")
+            return redirect('owner_register')
         password = request.POST.get('password')
         confirm_password = request.POST.get('confirm_password')
         phone = request.POST.get('phone')
@@ -39,7 +42,7 @@ def owner_register(request):
         owner_role = ProfileRole.objects.get(name='owner')
         profile.roles.add(owner_role)
 
-        return redirect('login')
+        return redirect('login1')
 
     return render(request, 'Owner_App/register.html')
 

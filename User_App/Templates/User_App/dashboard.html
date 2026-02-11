@@ -4,12 +4,17 @@
 <div class="container py-4">
 <div class="text-center mb-5 p-4 rounded-4 shadow-sm"
      style="background: linear-gradient(135deg, #e8f5e9, #e3f2fd);">
-    <h2 class="fw-bold mb-1">
-        Welcome, 
-        <span class="text-success">
-            {{ request.user.first_name|default:request.user.username }}
-        </span> 👋
-    </h2>
+   <h2 class="fw-bold mb-1">
+    Welcome,
+    <span class="text-success">
+        {% if request.user.first_name %}
+            {{ request.user.first_name }}
+        {% else %}
+            {{ request.user.username }}
+        {% endif %}
+    </span> 👋
+</h2>
+
     <p class="text-muted mb-0">
         Find your perfect companion and track adoptions here
     </p>

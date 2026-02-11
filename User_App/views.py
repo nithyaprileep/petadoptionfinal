@@ -82,7 +82,7 @@ def user_register(request):
         profile.roles.add(user_role)
 
         messages.success(request, "Registration successful. Please login.")
-        return redirect('login')
+        return redirect('login1')
 
     return render(request, "User_App/register.html")
 
@@ -92,18 +92,28 @@ def user_logout(request):
     request.session.flush()
     messages.success(request, "Logged out successfully")
     return redirect('home')
+from django.views.decorators.cache import never_cache
+@never_cache
+@login_required(login_url='login')
+def dashboard_redirect(request):
+    try:
+        profile = request.user.profile
+    except Exception:
+        logout(request)
+        return redirect('login')
 
+    if profile.roles.filter(name='owner').exists():
+        return redirect('owner_dashboard')
+
+    return redirect('dashboard')    
 
 def index(request):
     return render(request, 'index.html')
+    
 
-
-
-def test(request):
-    return render(request, 'test.html')
 from Pets_App.models import Pet, PetFood
 
-@login_required
+@login_required(login_url='login')
 def user_dashboard(request):
     # Pets that are approved and NOT adopted
     available_pets = Pet.objects.filter(approval_status="Approved", availability="Available").order_by('-created_at')
@@ -118,19 +128,24 @@ def user_dashboard(request):
         'available_pets': available_pets,
         'adopted_pets': adopted_pets,
     })
+def home1(request):
+    if not request.user.is_authenticated:
+        return render(request, 'home.html')
+    
+    # If user is authenticated, check roles
+    try:
+        profile = request.user.profile
+    except Exception:
+        # Fallback if no profile exists
+        return redirect('login')
+
+    if profile.roles.filter(name='owner').exists():
+        return redirect('owner_dashboard')
+    
+    # Normal logged-in user
+    return redirect('dashboard')
 
 def home(request):
-    if request.user.is_authenticated:
-        profile = request.user.profile
-
-        # Owner → Owner Dashboard
-        if profile.roles.filter(name='owner').exists():
-            return redirect('owner_dashboard')
-
-        # Normal user → Home
-        return render(request, 'User_App/dashboard.html')
-
-    # Guest
     return render(request, 'home.html')
 
 def services(request):
@@ -141,62 +156,56 @@ def about(request):
 
 def contact(request):
     return render(request, 'User_App/contact.html')
+
 def common_login(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard_redirect')  # role router
+
     if request.method == 'POST':
         username = request.POST.get('username')
         password = request.POST.get('password')
 
         if not username or not password:
-            return render(request, 'login.html', {'error': 'All fields are required'})
+            messages.error(request, "All fields are required")
+            return redirect('login')
 
         user = authenticate(request, username=username, password=password)
 
-        if user is not None:
-            login(request, user)
-
-            # 1️⃣ ADMIN FIRST
-            if user.is_staff or user.is_superuser:
-                return redirect('admin_dashboard')
-
-            # 2️⃣ ENSURE PROFILE EXISTS
-            profile, created = Profile.objects.get_or_create(user=user)
-
-            is_owner = profile.roles.filter(name='owner').exists()
-            is_user = profile.roles.filter(name='user').exists()
-
-            # 3️⃣ BOTH ROLES? → ASK USER
-            if is_owner and is_user:
-                return redirect('choose_role')   # 🔥 show selection page
-
-            # 4️⃣ OWNER ONLY
-            if is_owner:
-                return redirect('owner_dashboard')
-
-            # 5️⃣ NORMAL USER
-            if is_user:
-                return redirect('dashboard')
-
-            # fallback
+        if user is None:
+            messages.error(request, "Invalid username or password")
             return redirect('login')
 
-        return render(request, 'login.html', {'error': 'Invalid username or password'})
+        login(request, user)
+
+        # 1️⃣ ADMIN FIRST (no profile needed)
+        if user.is_staff or user.is_superuser:
+            return redirect('admin_dashboard')
+
+        # 2️⃣ ENSURE PROFILE
+        profile, created = Profile.objects.get_or_create(user=user)
+
+        is_owner = profile.roles.filter(name='owner').exists()
+        is_user = profile.roles.filter(name='user').exists()
+
+        # 3️⃣ BOTH ROLES
+        if is_owner and is_user:
+            return redirect('choose_role')
+
+        # 4️⃣ OWNER
+        if is_owner:
+            return redirect('owner_dashboard')
+
+        # 5️⃣ NORMAL USER
+        if is_user:
+            return redirect('dashboard')
+
+        # 6️⃣ FAILSAFE
+        logout(request)
+        messages.error(request, "No role assigned. Contact admin.")
+        return redirect('login')
 
     return render(request, 'login.html')
-# def pet_list(request):
-#     available_pets = Pet.objects.filter(
-#         availability='available',
-#         approval_status='approved'
-#     )
 
-#     adopted_pets = Pet.objects.filter(
-#         availability='adopted',
-#         approval_status='approved'
-#     )
-
-#     return render(request, 'User_App/pet_list.html', {
-#         'available_pets': available_pets,
-#         'adopted_pets': adopted_pets,
-#     })
 def pet_list(request):
     available_pets = Pet.objects.filter(approval_status="Approved", availability="Available").order_by('-created_at')
    
@@ -305,6 +314,11 @@ def increase_quantity(request, item_id):
 @login_required
 def order_success(request):
     return render(request, 'User_App/order_success.html')
+
+
+
+def login1(request):
+    return render(request, 'login.html')
 
 def book_grooming(request):
     if request.method == 'POST':

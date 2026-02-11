@@ -21,12 +21,14 @@ from . import views
 urlpatterns = [
     path('register/', views.user_register, name='register'),
     path('login/', views.common_login, name='login'),
+    path('login1/', views.login1, name='login1'),
     path('logout/', views.user_logout, name='logout'),
     path('dashboard/',views.user_dashboard,name="dashboard"),
     path('', views.index, name='index'),
+    path('redirect/', views.dashboard_redirect, name='dashboard_redirect'),
     
-    path('test/', views.test, name='test'),
     path('home/', views.home, name='home'),
+    path('home1/', views.home1, name='home1'),
     path('services/', views.services, name='services'),
     path('about/', views.about, name='about'),
     path('contact/', views.contact, name='contact'),

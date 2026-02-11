@@ -85,3 +85,35 @@
     width: 100%;
     object-fit:cover;   /* crop, don't stretch */
 }
+ body {
+            background: #f8f9fa;
+        }
+        .hero {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-10px);
+        }
+        .hero-section {
+    background: linear-gradient(135deg, #6dd5ed, #2193b0);
+    padding: 80px 20px;
+    color: #fff;
+    border-radius: 0 0 40px 40px;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+.hero-subtitle {
+    font-size: 1.2rem;
+    opacity: 0.95;
+}
